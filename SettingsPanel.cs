@@ -10,7 +10,7 @@ internal sealed class SettingsPanel : Form
     private readonly Settings _s;
 
     private readonly Label _nowTitle = new(), _nowStatus = new();
-    private readonly ToggleSwitch _show = new(), _lock = new(), _hidePaused = new(), _trackInfo = new(), _autostart = new();
+    private readonly ToggleSwitch _show = new(), _lock = new(), _hidePaused = new(), _trackInfo = new(), _songColors = new(), _autostart = new();
     private readonly FlatSlider _opacity = new(), _bgOpacity = new(), _font = new(), _offset = new();
     private readonly Label _opacityVal = new(), _bgVal = new(), _fontVal = new(), _offsetVal = new();
     private bool _syncing;
@@ -87,6 +87,7 @@ internal sealed class SettingsPanel : Form
         AddToggleRow(_lock, "Kilitle", "Tıklamalar arkaya geçer · Ctrl+Alt+L", ref y, m, width);
         AddToggleRow(_hidePaused, "Müzik durunca gizle", null, ref y, m, width);
         AddToggleRow(_trackInfo, "Şarkı adını göster", null, ref y, m, width);
+        AddToggleRow(_songColors, "Şarkıya göre renk", "Renk albüm kapağından alınır", ref y, m, width);
         AddToggleRow(_autostart, "Windows ile başlat", null, ref y, m, width);
 
         AddSeparator(ref y, m, inner);
@@ -160,6 +161,7 @@ internal sealed class SettingsPanel : Form
         _lock.CheckedChanged += (_, _) => { if (!_syncing) _app.SetLocked(_lock.Checked); };
         _hidePaused.CheckedChanged += (_, _) => { if (_syncing) return; _s.HideWhenPaused = _hidePaused.Checked; _app.SettingsChanged(); };
         _trackInfo.CheckedChanged += (_, _) => { if (_syncing) return; _s.ShowTrackInfo = _trackInfo.Checked; _app.SettingsChanged(); };
+        _songColors.CheckedChanged += (_, _) => { if (_syncing) return; _s.SongColors = _songColors.Checked; _app.ApplyAccent(); _app.SettingsChanged(); };
         _autostart.CheckedChanged += (_, _) =>
         {
             if (_syncing) return;
@@ -182,6 +184,7 @@ internal sealed class SettingsPanel : Form
             _lock.SetSilently(_s.Locked);
             _hidePaused.SetSilently(_s.HideWhenPaused);
             _trackInfo.SetSilently(_s.ShowTrackInfo);
+            _songColors.SetSilently(_s.SongColors);
             _autostart.SetSilently(Autostart.IsEnabled());
             _opacity.SetSilently((int)Math.Round(_s.Opacity * 100));
             _bgOpacity.SetSilently((int)Math.Round(_s.BackgroundOpacity * 100));

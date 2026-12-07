@@ -31,6 +31,11 @@ internal sealed class OverlayWindow : Form
     private bool _dirty = true;
     private bool _hover;
 
+    // Şarkıya göre vurgu rengi; yeni renge yumuşakça geçilir.
+    private Color _accent = Theme.Accent;
+    private Color _accentTarget = Theme.Accent;
+    private float _accentR = Theme.Accent.R, _accentG = Theme.Accent.G, _accentB = Theme.Accent.B;
+
     public ContextMenuStrip? Menu { get; set; }
 
     /// <summary>Kullanıcı taşıma/boyutlandırmayı bitirdi.</summary>
@@ -83,6 +88,12 @@ internal sealed class OverlayWindow : Form
         _status = status;
         _scroll = -1;
         _lastTarget = int.MinValue;
+        _dirty = true;
+    }
+
+    public void SetAccent(Color c)
+    {
+        _accentTarget = c;
         _dirty = true;
     }
 
@@ -248,6 +259,22 @@ internal sealed class OverlayWindow : Form
             _dirty = true;
         }
 
+        if (_accent != _accentTarget)
+        {
+            float k = (float)Math.Min(1.0, dt * 3.0);
+            _accentR += (_accentTarget.R - _accentR) * k;
+            _accentG += (_accentTarget.G - _accentG) * k;
+            _accentB += (_accentTarget.B - _accentB) * k;
+            if (Math.Abs(_accentTarget.R - _accentR) + Math.Abs(_accentTarget.G - _accentG) + Math.Abs(_accentTarget.B - _accentB) < 1.5f)
+            {
+                _accentR = _accentTarget.R; _accentG = _accentTarget.G; _accentB = _accentTarget.B;
+            }
+            _accent = Color.FromArgb((int)Math.Round(_accentR), (int)Math.Round(_accentG), (int)Math.Round(_accentB));
+            if (Math.Abs(_accentTarget.R - _accentR) + Math.Abs(_accentTarget.G - _accentG) + Math.Abs(_accentTarget.B - _accentB) < 1.5f)
+                _accent = _accentTarget;
+            _dirty = true;
+        }
+
         float diff = target - _scroll;
         if (Math.Abs(diff) > 0.001f)
         {
@@ -284,11 +311,12 @@ internal sealed class OverlayWindow : Form
             if (_hover) bgA = Math.Max(bgA, 110);
             using (var path = Theme.Rounded(new RectangleF(0, 0, w - 1, h - 1), 14 * sc))
             {
-                using var bg = new SolidBrush(Color.FromArgb(bgA, 14, 14, 18));
+                var bgColor = SongColors.Lerp(Color.FromArgb(14, 14, 18), _accent, 0.16f);
+                using var bg = new SolidBrush(Color.FromArgb(bgA, bgColor));
                 g.FillPath(bg, path);
                 if (_hover)
                 {
-                    using var pen = new Pen(Color.FromArgb(110, 255, 255, 255), 1f);
+                    using var pen = new Pen(Color.FromArgb(150, _accent), 1f);
                     g.DrawPath(pen, path);
                     DrawGrip(g, w, h, sc);
                 }
@@ -300,7 +328,7 @@ internal sealed class OverlayWindow : Form
             {
                 string info = string.IsNullOrWhiteSpace(t.Artist) ? t.Title : $"{t.Title}  ·  {t.Artist}";
                 float px = 9.5f * DeviceDpi / 72f;
-                DrawText(g, "♪  " + info, area.X, area.Y + px * 0.75f, px, area.Width, Color.FromArgb(225, Theme.Accent), 0.5f, alignLeft: true, bold: false);
+                DrawText(g, "♪  " + info, area.X, area.Y + px * 0.75f, px, area.Width, Color.FromArgb(235, _accent), 0.5f, alignLeft: true, bold: false);
                 float used = px * 1.9f;
                 area = new RectangleF(area.X, area.Y + used, area.Width, area.Height - used);
             }
@@ -352,8 +380,10 @@ internal sealed class OverlayWindow : Form
             alpha *= Math.Clamp(edge, 0f, 1f);
             if (alpha <= 0.01f) continue;
 
-            int grey = (int)(175 + 80 * emph);
-            var color = Color.FromArgb((int)(alpha * 255), grey, grey, Math.Min(255, grey + 5));
+            // Soluk satırlar renge hafifçe bürünür, etkin satır şarkının rengini alır.
+            var dimColor = SongColors.Lerp(Color.FromArgb(175, 175, 180), _accent, 0.18f);
+            var hiColor = SongColors.Lerp(Color.White, _accent, 0.6f);
+            var color = Color.FromArgb((int)(alpha * 255), SongColors.Lerp(dimColor, hiColor, emph));
             string text = string.IsNullOrWhiteSpace(texts[k]) ? "♪" : texts[k];
             DrawText(g, text, cx, y, size, area.Width, color, 0.55f * alpha, bold: emph > 0.5f);
         }

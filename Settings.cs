@@ -34,6 +34,9 @@ internal sealed class Settings
 
     public bool ShowTrackInfo { get; set; } = true;
 
+    /// <summary>Vurgu rengi albüm kapağından alınsın (kapalıysa sabit mor).</summary>
+    public bool SongColors { get; set; } = true;
+
     private static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lyrics");
 

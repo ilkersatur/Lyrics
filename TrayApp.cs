@@ -39,6 +39,7 @@ internal sealed class TrayApp : ApplicationContext
     private DateTime _lastPlaying = DateTime.MinValue;
     private string _lyricsState = "";
     private Icon? _icon;
+    private Color _iconAccent = Theme.Accent;
 
     public bool IsExiting { get; private set; }
 
@@ -63,7 +64,8 @@ internal sealed class TrayApp : ApplicationContext
 
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); _s.Save(); };
 
-        _sp.TrackChanged += async (_, _) => await LoadLyricsAsync();
+        _sp.TrackChanged += async (_, _) => { ApplyAccent(); await LoadLyricsAsync(); };
+        _sp.ArtChanged += (_, _) => ApplyAccent();
         _sp.StateChanged += (_, _) => UpdateVisibility();
         _visTimer.Tick += (_, _) =>
         {
@@ -131,6 +133,21 @@ internal sealed class TrayApp : ApplicationContext
         finally
         {
             if (_panel.Visible) _panel.RefreshNowPlaying();
+        }
+    }
+
+    /// <summary>Vurgu rengini şarkıya göre (kapak rengi, yoksa şarkı adından) ya da sabit mor olarak ayarla.</summary>
+    public void ApplyAccent()
+    {
+        Color accent = Theme.Accent;
+        if (_s.SongColors && _sp.Track is { } t)
+            accent = _sp.ArtColor ?? SongColors.FromKey(t.Key);
+
+        _overlay.SetAccent(accent);
+        if (accent != _iconAccent)
+        {
+            _iconAccent = accent;
+            UpdateIcon();
         }
     }
 
@@ -282,7 +299,7 @@ internal sealed class TrayApp : ApplicationContext
     private void UpdateIcon()
     {
         var old = _icon;
-        _icon = CreateTrayIcon(IsLightTaskbar() ? Color.FromArgb(30, 30, 30) : Color.White);
+        _icon = CreateTrayIcon(IsLightTaskbar() ? Color.FromArgb(30, 30, 30) : Color.White, _iconAccent);
         _tray.Icon = _icon;
         if (old != null)
         {
@@ -298,7 +315,7 @@ internal sealed class TrayApp : ApplicationContext
     }
 
     /// <summary>Üç söz satırı; ortadaki vurgulu.</summary>
-    private static Icon CreateTrayIcon(Color color)
+    private static Icon CreateTrayIcon(Color color, Color accent)
     {
         int s = Math.Max(16, SystemInformation.SmallIconSize.Width);
         using var bmp = new Bitmap(s, s);
@@ -308,7 +325,7 @@ internal sealed class TrayApp : ApplicationContext
             g.Clear(Color.Transparent);
             float pw = Math.Max(1.6f, s / 9f);
             using var dim = new Pen(Color.FromArgb(140, color), pw) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            using var main = new Pen(Theme.Accent, pw * 1.25f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            using var main = new Pen(accent, pw * 1.25f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             g.DrawLine(dim, s * 0.25f, s * 0.22f, s * 0.75f, s * 0.22f);
             g.DrawLine(main, s * 0.12f, s * 0.50f, s * 0.88f, s * 0.50f);
             g.DrawLine(dim, s * 0.20f, s * 0.78f, s * 0.80f, s * 0.78f);

@@ -27,7 +27,10 @@ internal sealed class LyricsResult
 internal sealed partial class LyricsProvider
 {
     private static readonly HttpClient Http = CreateClient();
-    private static readonly TimeSpan NotFoundRetry = TimeSpan.FromDays(3);
+    private static readonly TimeSpan NotFoundRetry = TimeSpan.FromDays(1);
+
+    /// <summary>Arama mantığı değişince eski "bulunamadı" kayıtlarını geçersiz kılmak için.</summary>
+    private const int CacheVersion = 2;
 
     private static string CacheDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lyrics", "cache");
@@ -132,7 +135,7 @@ internal sealed partial class LyricsProvider
 
             double d = e.TryGetProperty("duration", out var dur) && dur.ValueKind == JsonValueKind.Number ? dur.GetDouble() : 0;
             double diff = duration > 0 && d > 0 ? Math.Abs(d - duration) : 5;
-            if (duration > 0 && d > 0 && diff > 10) continue; // farklı sürüm
+            if (duration > 0 && d > 0 && diff > 25) continue; // çok farklı süre: başka sürüm
             double score = diff + (synced ? 0 : 1000);
             if (score < bestScore)
             {
@@ -227,6 +230,7 @@ internal sealed partial class LyricsProvider
 
     private sealed class CacheEntry
     {
+        public int Version { get; set; }
         public DateTime Saved { get; set; }
         public bool NotFound { get; set; }
         public bool Instrumental { get; set; }
@@ -249,7 +253,7 @@ internal sealed partial class LyricsProvider
             var e = JsonSerializer.Deserialize<CacheEntry>(File.ReadAllText(file));
             if (e == null) return null;
             if (e.NotFound)
-                return DateTime.UtcNow - e.Saved < NotFoundRetry ? new LyricsResult { NotFound = true } : null;
+                return e.Version >= CacheVersion && DateTime.UtcNow - e.Saved < NotFoundRetry ? new LyricsResult { NotFound = true } : null;
             if (e.Instrumental) return new LyricsResult { Instrumental = true };
             if (e.SyncedTimes != null && e.SyncedTexts != null && e.SyncedTimes.Count == e.SyncedTexts.Count)
                 return new LyricsResult
@@ -270,6 +274,7 @@ internal sealed partial class LyricsProvider
             Directory.CreateDirectory(CacheDir);
             var e = new CacheEntry
             {
+                Version = CacheVersion,
                 Saved = DateTime.UtcNow,
                 NotFound = r.NotFound,
                 Instrumental = r.Instrumental,
