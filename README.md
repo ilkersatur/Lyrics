@@ -12,6 +12,19 @@ Windows uygulaması. Spotify arka planda ya da simge durumunda olsa da çalış�
 - Zaman damgası olmayan şarkılarda sözler şarkının süresine göre tahmini olarak akar
 - Müzik durunca pencere kendiliğinden gizlenir (kapatılabilir)
 
+## Hazır tasarımlar
+
+Ayar panelinden ya da sağ tık → Tasarım menüsünden seçilir. Hepsi şarkının albüm kapağı rengine uyar.
+
+| Tasarım | Görünüm |
+|---|---|
+| Klasik | Ortada akan satırlar, koyu kutu |
+| Karaoke | Etkin satır ve sıradaki satır; söylenen kısım soldan sağa renklenir |
+| Minimal | Kutu yok, sadece etkin ve sıradaki satır, kalın gölge |
+| Neon | Şarkı renginde parlayan yazı ve çerçeve |
+| Cam | Kapak renginde degrade zemin, sola yaslı satırlar |
+| Altyazı | Film altyazısı gibi alt kısımda tek satır, yazının arkasında kutu |
+
 ## Söz penceresi
 
 | İşlem | Nasıl |

@@ -1,6 +1,46 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Lyrics;
+
+/// <summary>Söz penceresinin hazır tasarımları.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+internal enum Design
+{
+    Klasik,
+    Karaoke,
+    Minimal,
+    Neon,
+    Cam,
+    Altyazi,
+}
+
+internal static class Designs
+{
+    public static readonly Design[] All = Enum.GetValues<Design>();
+
+    public static string Name(Design d) => d switch
+    {
+        Design.Klasik => "Klasik",
+        Design.Karaoke => "Karaoke",
+        Design.Minimal => "Minimal",
+        Design.Neon => "Neon",
+        Design.Cam => "Cam",
+        Design.Altyazi => "Altyazı",
+        _ => d.ToString(),
+    };
+
+    public static string Describe(Design d) => d switch
+    {
+        Design.Klasik => "Ortada akan satırlar, koyu kutu",
+        Design.Karaoke => "Söylenen kısım soldan sağa renklenir",
+        Design.Minimal => "Kutu yok, sadece etkin ve sıradaki satır",
+        Design.Neon => "Şarkı renginde parlayan yazı ve çerçeve",
+        Design.Cam => "Renkli degrade zemin, sola yaslı",
+        Design.Altyazi => "Film altyazısı gibi tek satır",
+        _ => "",
+    };
+}
 
 /// <summary>%APPDATA%\Lyrics\settings.json içinde saklanan ayarlar.</summary>
 internal sealed class Settings
@@ -33,6 +73,8 @@ internal sealed class Settings
     public bool HideWhenPaused { get; set; } = true;
 
     public bool ShowTrackInfo { get; set; } = true;
+
+    public Design Design { get; set; } = Design.Klasik;
 
     /// <summary>Vurgu rengi albüm kapağından alınsın (kapalıysa sabit mor).</summary>
     public bool SongColors { get; set; } = true;

@@ -204,6 +204,13 @@ internal sealed class TrayApp : ApplicationContext
         _s.Save();
     }
 
+    public void SetDesign(Design design)
+    {
+        _s.Design = design;
+        SettingsChanged();
+        RefreshUi();
+    }
+
     /// <summary>Panelde opaklık, yazı boyutu vb. değişti.</summary>
     public void SettingsChanged()
     {
@@ -262,6 +269,17 @@ internal sealed class TrayApp : ApplicationContext
             bg.DropDownItems.Add(new ToolStripMenuItem(label, null, (_, _) => { _s.BackgroundOpacity = val / 100.0; SettingsChanged(); RefreshUi(); }) { Tag = val });
         }
 
+        var design = new ToolStripMenuItem("Tasarım");
+        foreach (var d in Designs.All)
+        {
+            var dd = d;
+            design.DropDownItems.Add(new ToolStripMenuItem(Designs.Name(dd), null, (_, _) => SetDesign(dd))
+            {
+                Tag = dd,
+                ToolTipText = Designs.Describe(dd),
+            });
+        }
+
         var retry = new ToolStripMenuItem("Sözleri yeniden ara", null, (_, _) => RetryLyrics());
         var reset = new ToolStripMenuItem("Konumu sıfırla", null, (_, _) => ResetPosition());
         var autostart = new ToolStripMenuItem("Windows ile başlat", null, (_, _) => Autostart.Set(!Autostart.IsEnabled()));
@@ -269,7 +287,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.AddRange(new ToolStripItem[]
         {
             settings, new ToolStripSeparator(),
-            show, lockItem, opacity, bg, new ToolStripSeparator(),
+            show, lockItem, design, opacity, bg, new ToolStripSeparator(),
             retry, reset, autostart, new ToolStripSeparator(),
             new ToolStripMenuItem("Çıkış", null, (_, _) => ExitThread()),
         });
@@ -283,6 +301,7 @@ internal sealed class TrayApp : ApplicationContext
             int op = (int)Math.Round(_s.Opacity * 100), bgv = (int)Math.Round(_s.BackgroundOpacity * 100);
             foreach (ToolStripMenuItem i in opacity.DropDownItems) i.Checked = (int)i.Tag! == op;
             foreach (ToolStripMenuItem i in bg.DropDownItems) i.Checked = (int)i.Tag! == bgv;
+            foreach (ToolStripMenuItem i in design.DropDownItems) i.Checked = (Design)i.Tag! == _s.Design;
         };
         return menu;
     }

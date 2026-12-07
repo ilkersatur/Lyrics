@@ -13,6 +13,9 @@ internal sealed class SettingsPanel : Form
     private readonly ToggleSwitch _show = new(), _lock = new(), _hidePaused = new(), _trackInfo = new(), _songColors = new(), _autostart = new();
     private readonly FlatSlider _opacity = new(), _bgOpacity = new(), _font = new(), _offset = new();
     private readonly Label _opacityVal = new(), _bgVal = new(), _fontVal = new(), _offsetVal = new();
+    private readonly Dictionary<Design, FlatButton> _designButtons = new();
+    private readonly Label _designHint = new();
+    private int _fullHeight;
     private bool _syncing;
 
     public DateTime LastHidden { get; private set; } = DateTime.MinValue;
@@ -77,6 +80,38 @@ internal sealed class SettingsPanel : Form
 
         AddSeparator(ref y, m, inner);
 
+        // Hazır tasarımlar: 3 x 2 düğme
+        Controls.Add(new Label { Text = "Tasarım", AutoSize = true, Location = new Point(m, y) });
+        y += S(22);
+        int cols = 3, gap = S(6);
+        int bw0 = (inner - (cols - 1) * gap) / cols, bh0 = S(30);
+        for (int i = 0; i < Designs.All.Length; i++)
+        {
+            var d = Designs.All[i];
+            var btn = new FlatButton
+            {
+                Text = Designs.Name(d),
+                Location = new Point(m + (i % cols) * (bw0 + gap), y + (i / cols) * (bh0 + gap)),
+                Size = new Size(bw0, bh0),
+            };
+            btn.Click += (_, _) => _app.SetDesign(d);
+            btn.MouseEnter += (_, _) => _designHint.Text = Designs.Describe(d);
+            btn.MouseLeave += (_, _) => _designHint.Text = Designs.Describe(_s.Design);
+            _designButtons[d] = btn;
+            Controls.Add(btn);
+        }
+        y += ((Designs.All.Length + cols - 1) / cols) * (bh0 + gap);
+        _designHint.AutoSize = false;
+        _designHint.AutoEllipsis = true;
+        _designHint.ForeColor = Theme.Dim;
+        _designHint.Font = new Font("Segoe UI", 8f);
+        _designHint.Location = new Point(m, y);
+        _designHint.Size = new Size(inner, S(18));
+        Controls.Add(_designHint);
+        y += S(26);
+
+        AddSeparator(ref y, m, inner);
+
         AddSliderRow("Opaklık", _opacity, _opacityVal, 20, 100, 5, ref y, m, width);
         AddSliderRow("Arka plan", _bgOpacity, _bgVal, 0, 100, 5, ref y, m, width);
         AddSliderRow("Yazı boyutu", _font, _fontVal, 12, 60, 1, ref y, m, width);
@@ -111,6 +146,7 @@ internal sealed class SettingsPanel : Form
         });
         y += S(26);
 
+        _fullHeight = y;
         ClientSize = new Size(width, y);
     }
 
@@ -190,6 +226,8 @@ internal sealed class SettingsPanel : Form
             _bgOpacity.SetSilently((int)Math.Round(_s.BackgroundOpacity * 100));
             _font.SetSilently(_s.FontSize);
             _offset.SetSilently(_s.OffsetMs / 100);
+            foreach (var (d, btn) in _designButtons) btn.Selected = d == _s.Design;
+            _designHint.Text = Designs.Describe(_s.Design);
         }
         finally { _syncing = false; }
         UpdateValueLabels();
@@ -219,6 +257,12 @@ internal sealed class SettingsPanel : Form
         var wa = screen.WorkingArea;
         var b = screen.Bounds;
         int gap = S(12);
+
+        // Küçük ekranlarda panel ekrana sığmazsa kaydırılabilir olsun
+        int maxH = wa.Height - 2 * gap;
+        AutoScroll = _fullHeight > maxH;
+        ClientSize = new Size(ClientSize.Width, Math.Min(_fullHeight, maxH));
+
         int x = wa.Right - Width - gap;
         int y = wa.Bottom - Height - gap;
         if (wa.Top > b.Top) y = wa.Top + gap;

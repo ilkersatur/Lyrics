@@ -209,6 +209,14 @@ internal sealed class FlatSlider : Control
 internal sealed class FlatButton : Control
 {
     private bool _hover;
+    private bool _selected;
+
+    /// <summary>Seçili düğme vurgu rengiyle gösterilir (tasarım seçici).</summary>
+    public bool Selected
+    {
+        get => _selected;
+        set { _selected = value; Invalidate(); }
+    }
 
     public FlatButton()
     {
@@ -228,11 +236,11 @@ internal sealed class FlatButton : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Parent?.BackColor ?? Theme.Back);
         using var path = Theme.Rounded(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 5);
-        using var b = new SolidBrush(_hover ? Theme.ControlHover : Theme.Control);
-        using var p = new Pen(Theme.Border);
+        using var b = new SolidBrush(_selected ? Theme.Accent : _hover ? Theme.ControlHover : Theme.Control);
+        using var p = new Pen(_selected ? Theme.Accent : Theme.Border);
         g.FillPath(b, path);
         g.DrawPath(p, path);
-        TextRenderer.DrawText(g, Text, Font, ClientRectangle, Theme.Text,
+        TextRenderer.DrawText(g, Text, Font, ClientRectangle, _selected ? Color.FromArgb(20, 20, 20) : Theme.Text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 }
